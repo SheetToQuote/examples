@@ -17,7 +17,12 @@ The scripts send the sample to `POST /v1/quotes` and save the PDF locally. Move 
 
 ## Make
 
-Import [sheettoquote.make.json](sheettoquote.make.json) into a new scenario. Open the HTTP module and create an API key credential. Choose the header name `Authorization` and set the value to `Bearer ` followed by your key. Run once to generate the book design quote. [Make setup guide](https://sheettoquote.com/integrations/make?utm_source=github)
+1. [Open the SheetToQuote template in Make](https://www.make.com/en/integration/25878-generate-a-pdf-quote-from-json-with-sheettoquote?templatePublicId=25878) and choose **Create new scenario from template**. You can also import [sheettoquote.make.json](sheettoquote.make.json) into a new scenario. If the import shows **API key (Legacy)**, switch to **API key**.
+2. Open the HTTP module and create a connection. Enter `Bearer`, one space and your [SheetToQuote key](https://sheettoquote.com/dashboard?from=make&utm_source=github#api) in **API key**. Keep the key in the `Authorization` header.
+3. Add `https://sheettoquote.com` to **Allowed service origins**. Save the connection and the HTTP module.
+4. Select **Run once** to generate the **$2,501.00** quote. Map the response body to a file storage step to save the PDF.
+
+[Make setup guide](https://sheettoquote.com/integrations/make?utm_source=github)
 
 ## n8n and Google Sheets
 
