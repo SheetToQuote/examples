@@ -1,0 +1,117 @@
+{
+  "name": "SheetToQuote | Spreadsheet rows to PDF quotes",
+  "active": false,
+  "nodes": [
+    {
+      "id": "a2f14891-6a9a-5a7e-b890-43d7ef4c05f3",
+      "name": "Run sample",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        100
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "82157819-876f-5c4c-8088-199db7f74376",
+      "name": "Example rows",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        235,
+        100
+      ],
+      "parameters": {
+        "jsCode": "const {items, ...fields} = {\n  \"from\": \"Forma Studio\",\n  \"client\": \"Northline Gallery\",\n  \"number\": \"QT-2026-014\",\n  \"issued\": \"2026-12-13\",\n  \"valid_until\": \"2027-01-12\",\n  \"currency\": \"USD\",\n  \"tax_percent\": \"8\",\n  \"accent\": \"#594BD6\",\n  \"note\": \"Includes two rounds of revisions. A 40% deposit reserves the production dates. The balance is due on delivery.\",\n  \"items\": [\n    {\n      \"description\": \"Creative direction\",\n      \"quantity\": 2,\n      \"unit_price\": 850\n    },\n    {\n      \"description\": \"Visual identity system\",\n      \"quantity\": 1,\n      \"unit_price\": 2400\n    },\n    {\n      \"description\": \"Typography and color guide\",\n      \"quantity\": 1,\n      \"unit_price\": 680\n    },\n    {\n      \"description\": \"Exhibition floor plan\",\n      \"quantity\": 2,\n      \"unit_price\": 320\n    },\n    {\n      \"description\": \"Wayfinding design\",\n      \"quantity\": 4,\n      \"unit_price\": 195\n    },\n    {\n      \"description\": \"Large format wall graphics\",\n      \"quantity\": 3,\n      \"unit_price\": 425\n    },\n    {\n      \"description\": \"Gallery signage\",\n      \"quantity\": 6,\n      \"unit_price\": 145\n    },\n    {\n      \"description\": \"Exhibition labels\",\n      \"quantity\": 32,\n      \"unit_price\": 18.5\n    },\n    {\n      \"description\": \"Catalog cover design\",\n      \"quantity\": 1,\n      \"unit_price\": 620\n    },\n    {\n      \"description\": \"Catalog layout\",\n      \"quantity\": 48,\n      \"unit_price\": 34\n    },\n    {\n      \"description\": \"Image retouching and color correction\",\n      \"quantity\": 12,\n      \"unit_price\": 55\n    },\n    {\n      \"description\": \"Invitation design\",\n      \"quantity\": 1,\n      \"unit_price\": 380\n    },\n    {\n      \"description\": \"Foil-stamped invitation cards\",\n      \"quantity\": 250,\n      \"unit_price\": 1.6\n    },\n    {\n      \"description\": \"Press kit preparation\",\n      \"quantity\": 1,\n      \"unit_price\": 420\n    },\n    {\n      \"description\": \"Digital campaign assets\",\n      \"quantity\": 8,\n      \"unit_price\": 95\n    },\n    {\n      \"description\": \"Opening night program\",\n      \"quantity\": 1,\n      \"unit_price\": 350\n    },\n    {\n      \"description\": \"Social launch graphics\",\n      \"quantity\": 6,\n      \"unit_price\": 85\n    },\n    {\n      \"description\": \"Production artwork and export\",\n      \"quantity\": 5,\n      \"unit_price\": 110\n    },\n    {\n      \"description\": \"Print supervision\",\n      \"quantity\": 2,\n      \"unit_price\": 450\n    },\n    {\n      \"description\": \"On-site installation support\",\n      \"quantity\": 2,\n      \"unit_price\": 650\n    },\n    {\n      \"description\": \"Final site inspection\",\n      \"quantity\": 1,\n      \"unit_price\": 240\n    },\n    {\n      \"description\": \"Asset handover\",\n      \"quantity\": 1,\n      \"unit_price\": 180\n    }\n  ]\n};\nreturn items.map(item => ({json:{...fields, ...item}}));"
+      }
+    },
+    {
+      "id": "417a7b8c-9ed5-596b-b6aa-9044253cb590",
+      "name": "Group by quote",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        470,
+        100
+      ],
+      "parameters": {
+        "jsCode": "// n8n Code node, Run Once for All Items. Replace \"Example rows\" with a Google Sheets node.\n// One row per item. Keep quote-level fields consistent for rows with the same number.\nconst groups = new Map();\nfor (const [i, item] of $input.all().entries()) {\n  const { number, client, from, issued, valid_until, currency, tax_percent, note, accent,\n          description, quantity, unit_price } = item.json;\n  const fields = { number: String(number ?? '').trim(), from, client, issued, valid_until, currency, tax_percent, note, accent };\n  if (!fields.number || !client || !from) throw new Error('Missing number, client or from on input row ' + (i+1));\n  const group = groups.get(fields.number) ?? { fields, items: [], links: [] };\n  if (JSON.stringify(fields) !== JSON.stringify(group.fields)) {\n    throw new Error('Conflicting quote fields on input row ' + (i+1) + '. Use a unique quote number for each customer.');\n  }\n  group.items.push({ description, quantity, unit_price });\n  group.links.push({item:i});\n  groups.set(fields.number, group);\n}\nreturn Array.from(groups.values(), g => ({ json: {...g.fields, items:g.items}, pairedItem: g.links }));\n"
+      }
+    },
+    {
+      "id": "0ef9e147-c18d-551c-8de1-5a92af2e8c9f",
+      "name": "Generate PDFs",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        705,
+        100
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://sheettoquote.com/v1/quotes",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ $json }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-SheetToQuote-Source",
+              "value": "n8n"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file",
+              "outputPropertyName": "data"
+            }
+          }
+        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth"
+      }
+    }
+  ],
+  "connections": {
+    "Run sample": {
+      "main": [
+        [
+          {
+            "node": "Example rows",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Example rows": {
+      "main": [
+        [
+          {
+            "node": "Group by quote",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Group by quote": {
+      "main": [
+        [
+          {
+            "node": "Generate PDFs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

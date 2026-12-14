@@ -1,0 +1,14 @@
+{
+  "number": "Q-1042",
+  "from": "Harbor Studio",
+  "client": "Maple Press",
+  "currency": "USD",
+  "tax_percent": 0,
+  "items": [
+    {
+      "description": "Book design",
+      "quantity": 2,
+      "unit_price": 1250.5
+    }
+  ]
+}
